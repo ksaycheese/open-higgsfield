@@ -117,6 +117,11 @@ HF_API_BASE_URL=                      # generation API origin, server only
 OPEN_HIGGSFIELD_READ_WRITE_TOKEN=     # Vercel Blob read-write token
 ```
 
+A key saved in the key modal wins over the server key. With no browser key,
+the server falls back to `HF_CREDENTIALS` (one `id:secret` pair), then
+`HF_API_KEY_ID` + `HF_API_KEY_SECRET`, then `~/.secrets.env`. Leave those
+unset on a public deployment so every visitor brings their own key.
+
 ### Commands
 
 | Command | What it does |

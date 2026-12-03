@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { hasPlatformCredentials, submitGeneration } from "@/generation/actions";
-import { MissingCredentialsError } from "@/generation/credentials";
+import { getPlatformCredentialSource, submitGeneration } from "@/generation/actions";
+import { MissingCredentialsError, type PlatformCredentialSource } from "@/generation/credentials";
 import { MODELS, getModel } from "@/generation/catalog";
 import type { Surface } from "@/generation/catalog";
 import { assemblePlane } from "@/generation/plane";
@@ -179,7 +179,8 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
      recent sheets on top, and a range extends from the last one touched. */
   const [selected, setSelected] = useState<string[]>([]);
   const [saving, setSaving] = useState<SaveProgress | null>(null);
-  const [keyConfigured, setKeyConfigured] = useState(false);
+  const [keySource, setKeySource] = useState<PlatformCredentialSource | null>(null);
+  const keyConfigured = keySource !== null;
   const [keysOpen, setKeysOpen] = useState(false);
 
   const galleryRef = useRef<HTMLDivElement>(null);
@@ -221,9 +222,9 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
   }, [historyLoaded, history]);
 
   useEffect(() => {
-    void hasPlatformCredentials().then((ready) => {
-      setKeyConfigured(ready);
-      if (!ready) setKeysOpen(true);
+    void getPlatformCredentialSource().then((source) => {
+      setKeySource(source);
+      if (!source) setKeysOpen(true);
     });
   }, []);
 
@@ -699,15 +700,15 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
         )}
         {keysOpen && (
           <KeyModal
-            configured={keyConfigured}
+            source={keySource}
             onClose={() => setKeysOpen(false)}
             onSaved={() => {
-              setKeyConfigured(true);
+              setKeySource("browser");
               setKeysOpen(false);
               setError(null);
             }}
             onCleared={() => {
-              setKeyConfigured(false);
+              void getPlatformCredentialSource().then(setKeySource);
             }}
           />
         )}

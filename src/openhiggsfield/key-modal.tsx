@@ -3,16 +3,17 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { clearPlatformCredentials, savePlatformCredentials } from "@/generation/actions";
+import type { PlatformCredentialSource } from "@/generation/credentials";
 
 import { CloseIcon } from "./icons";
 
 export function KeyModal({
-  configured,
+  source,
   onClose,
   onSaved,
   onCleared,
 }: {
-  configured: boolean;
+  source: PlatformCredentialSource | null;
   onClose: () => void;
   onSaved: () => void;
   onCleared: () => void;
@@ -22,6 +23,7 @@ export function KeyModal({
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const configured = source !== null;
 
   useEffect(() => {
     ref.current?.showModal();
@@ -72,9 +74,11 @@ export function KeyModal({
               API key
             </div>
             <p className="ohf-keys-copy">
-              {configured
-                ? "A key is saved in this browser. Enter a new id:secret pair to replace it."
-                : "Paste your platform key as id:secret. It stays in an httpOnly cookie and is sent as Authorization: Key id:secret."}
+              {source === "environment"
+                ? "A key is provided by the server environment. Enter an id:secret pair to save a browser key; it takes precedence over the server key."
+                : configured
+                  ? "A key is saved in this browser. Enter a new id:secret pair to replace it."
+                  : "Paste your platform key as id:secret. It stays in an httpOnly cookie and is sent as Authorization: Key id:secret."}
             </p>
           </div>
           <button type="button" className="ohf-icon-btn" aria-label="Close" onClick={onClose}>
@@ -103,7 +107,7 @@ export function KeyModal({
           )}
 
           <div className="ohf-keys-actions">
-            {configured && (
+            {source === "browser" && (
               <button type="button" className="ohf-btn-quiet" disabled={busy} onClick={() => void onClear()}>
                 Remove key
               </button>

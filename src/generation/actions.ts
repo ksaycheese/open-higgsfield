@@ -11,7 +11,9 @@ import {
   decodeCredentials,
   encodeCredentials,
   parseCredentialInput,
+  type PlatformCredentialSource,
 } from "./credentials";
+import { apiKeyFromEnvironment } from "./env-credentials";
 import { createPlatformClient } from "./platform";
 import type { StatusResult } from "./platform";
 import { toPlatform } from "./to-platform";
@@ -27,8 +29,10 @@ export async function clearPlatformCredentials() {
   jar.set(PLATFORM_KEY_COOKIE, "", { ...PLATFORM_KEY_COOKIE_OPTIONS, maxAge: 0 });
 }
 
-export async function hasPlatformCredentials() {
-  return (await readStoredCredentials()) !== null;
+/** Tells the UI whether the key is the browser's or the server's, so the modal
+    can describe the one actually in play. */
+export async function getPlatformCredentialSource(): Promise<PlatformCredentialSource | null> {
+  return (await resolveCredentials())?.source ?? null;
 }
 
 export async function submitGeneration(plane: GenerationPlane) {
@@ -59,17 +63,23 @@ export async function getGenerationStatuses(data: unknown): Promise<StatusResult
   );
 }
 
-async function readStoredCredentials() {
+type ResolvedCredentials = { apiKey: string; source: PlatformCredentialSource };
+
+async function resolveCredentials(): Promise<ResolvedCredentials | null> {
   const jar = await cookies();
-  return decodeCredentials(jar.get(PLATFORM_KEY_COOKIE)?.value);
+  const stored = decodeCredentials(jar.get(PLATFORM_KEY_COOKIE)?.value);
+  if (stored) return { ...stored, source: "browser" };
+
+  const apiKey = apiKeyFromEnvironment();
+  return apiKey ? { apiKey, source: "environment" } : null;
 }
 
 async function readCredentials() {
-  const stored = await readStoredCredentials();
-  if (!stored) throw new MissingCredentialsError();
+  const resolved = await resolveCredentials();
+  if (!resolved) throw new MissingCredentialsError();
   const baseUrl = process.env.HF_API_BASE_URL;
   if (!baseUrl) throw new Error("Missing HF_API_BASE_URL");
-  return { ...stored, baseUrl };
+  return { apiKey: resolved.apiKey, baseUrl };
 }
 
 function parseRequestIds(data: unknown): string[] {

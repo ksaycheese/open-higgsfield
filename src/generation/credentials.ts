@@ -1,5 +1,9 @@
 export const PLATFORM_KEY_COOKIE = "api_key";
 
+/** Where the key in play came from — the browser's saved key or the server
+    environment. The modal states this so "Remove key" is never ambiguous. */
+export type PlatformCredentialSource = "browser" | "environment";
+
 export const PLATFORM_KEY_COOKIE_OPTIONS = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
@@ -46,7 +50,7 @@ export function toAuthorizationHeader(apiKey: string): string {
   return `Key ${requireIdAndSecret(apiKey)}`;
 }
 
-function requireIdAndSecret(apiKey: string): string {
+export function requireIdAndSecret(apiKey: string): string {
   const colon = apiKey.indexOf(":");
   if (colon <= 0 || colon === apiKey.length - 1) {
     throw new Error("API key must be id:secret");
